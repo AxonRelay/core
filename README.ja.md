@@ -160,6 +160,7 @@ content-blind モードでは opaque ref・構造化コード・件数だけに�
 `get_context_pack`, `evaluate_evidence_clip`, `validate_evidence_references`。
 台帳は抜粋の SHA-256 と出所だけを記録し、本文はローカルに残って Context Pack も
 ローカルで解決する（[ADR-014](docs/adr-014-evidence-clips.md)）。
+[保存からレビューまでの手順](#evidence-clips-で判断の根拠を再利用する)を参照。
 
 **調整系 12 tools**: `register_session`, `heartbeat_session`, `end_session`,
 `get_board`, `check_conflicts`, `claim_territory`, `release_territory`,
@@ -237,7 +238,7 @@ cp .env.example .env                    # ラップトップならそのまま�
 docker compose up -d postgres           # Postgres を 127.0.0.1:5432 に
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
-(cd backend && alembic upgrade head)    # migration 012 まで適用・"self" Actor を seed
+(cd backend && alembic upgrade head)    # マイグレーションを適用し "self" Actor を登録
 ```
 
 venv を有効にした状態なら `make dev` で後半 3 つと MCP サーバの起動をまとめて行える。
@@ -259,8 +260,9 @@ claude
 他のクライアント、複数デバイス向けの Streamable HTTP transport、tool リファレンス:
 [docs/mcp-server.md](docs/mcp-server.md)。調整ボードが意味を持つには、**複数デバイスが
 1 つのインスタンスを共有している**必要がある。`--http` で起動し、Tailscale 経由で
-到達させる。このトランスポートには呼び出し元認証がないため、private network に
-留めること（手順は **[deploy/DEPLOYMENT.ja.md](deploy/DEPLOYMENT.ja.md)**）。
+プライベートネットワーク内から到達させる（[デプロイ手順](deploy/DEPLOYMENT.ja.md)）。呼び出し元認証は既定で無効。
+`AXONRELAY_REQUIRE_AUTH=1` を有効にする前に、HTTP の呼び出し元ごとに認証情報を発行する。
+有効化後は共有トークンだけではアクセスできない（[呼び出し元認証](docs/adr-011-caller-identity.md)）。
 
 Platform にデプロイする前にローカルで graph を動かす:
 
@@ -269,6 +271,47 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 ```
 
 ---
+
+## Evidence Clips で判断の根拠を再利用する
+
+設計レビューを再開するとき、タスクに保存した要件や比較材料の該当箇所を呼び出せる。
+レビュー担当者は、ドラフト内の `[E-id]` から出典をたどれる。共有台帳には出典と
+SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存またはインポートした端末に置かれる。
+
+この手順では、Chrome・API・stdio 接続の MCP クライアントを同じ端末で起動し、
+同じ AxonRelay データベースを使う。抜粋の読み込み先はローカルの保存領域で、
+出典とダイジェストは Chrome 拡張で登録したときに台帳へ記録される。
+
+1. **根拠を保存する。** `list_tasks` でタスク ID を確認する。タスクがなければ、
+   [Quick Start](#quick-start) に沿って LangGraph Platform と LLM キーを設定し、
+   `create_task` で作成する。この手順ではローカルの `.env` で `AXONRELAY_SAFE_MODE=0` にする。
+   リポジトリ直下で `make api` を実行し、公開ページや個人的なページで該当箇所を選び、
+   [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録する。
+   業務データはこのパイロットの対象外。**Blocked host suffixes** に業務用ドメインを追加する。
+   `AXONRELAY_REQUIRE_AUTH=1` の場合は、拡張に `ledger:write` 権限の認証情報を入力する。
+   エクスポートした JSONL をエージェントの端末で読み込む。
+
+   ```bash
+   (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
+   ```
+
+2. **作業を再開するときに探す。** エージェントを stdio でつなぎ、タスク ID と
+   「少数グループの抑制」のような短い語句を渡して `get_context_pack` を実行させる。
+   抜粋と出典 URL が返る。検索語を空にすると新しいクリップから表示される。
+   HTTP 接続で `unresolved` に出る場合は、stdio に切り替える。stdio 接続の場合は、
+   抜粋を保存した Chrome プロファイルからのエクスポートを読み込む。
+   既定の保存先は `~/.axonrelay/evidence`。変更する場合は、読み込みを行うシェルと
+   MCP クライアントを起動するシェルで、同じ絶対パスを `AXONRELAY_EVIDENCE_DIR` に
+   export する。読み込みコマンドはシェルの環境変数を参照する。
+   読み込んでも表示されない場合は、元のファイルを再度読み込み、ダイジェストの
+   不一致や読み取りエラーを確認する。
+3. **レビューに出す前に引用を確認する。** 返ってきた参照 ID を `[E-12]` のように書き、
+   タスク ID とドラフトを `validate_evidence_references` に渡す。引用するつもりだった参照が
+   `valid` にあり、`missing` が空であることを確認する。抜粋が主張を裏づけているかは、
+   出典を開いて確認する。
+
+AI 注釈は任意。判断にかかる時間や判断の品質への影響は、個人利用を対象とした
+[パイロット評価](https://github.com/AxonRelay/core/issues/52)で測る。
 
 ## 環境変数
 
@@ -329,5 +372,4 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 
 ## ライセンス
 
-MIT - [LICENSE](LICENSE) を参照。個人 PoC であり、MCP transport には呼び出し元認証が
-ない。private network の内側で動かす前提のコードなので、そのつもりで扱うこと。
+MIT - [LICENSE](LICENSE) を参照。この個人 PoC はプライベートネットワーク内で運用する。

@@ -179,7 +179,8 @@ protocol revision uses — see `docs/mcp-server.md`), `verify_task_ledger`, `get
 `get_context_pack`, `evaluate_evidence_clip`, `validate_evidence_references`.
 The ledger records a clip's SHA-256 and source only; the excerpt stays local
 and Context Packs resolve it there
-([ADR-014](docs/adr-014-evidence-clips.md)).
+([ADR-014](docs/adr-014-evidence-clips.md)). See the
+[capture-to-review walkthrough](#reuse-decision-evidence-with-evidence-clips).
 
 **Coordination — 12 tools**: `register_session`, `heartbeat_session`,
 `end_session`, `get_board`, `check_conflicts`, `claim_territory`,
@@ -261,7 +262,7 @@ cp .env.example .env                    # works as-is on a laptop; add LANGGRAPH
 docker compose up -d postgres           # Postgres on 127.0.0.1:5432
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
-(cd backend && alembic upgrade head)    # migrations through 012; seeds the "self" Actor
+(cd backend && alembic upgrade head)    # apply migrations and seed the "self" Actor
 ```
 
 Or, with the venv active, `make dev` runs the last three and starts the MCP
@@ -283,8 +284,11 @@ claude
 Other clients, the Streamable HTTP transport for several devices, and the full
 tool reference: [docs/mcp-server.md](docs/mcp-server.md). Several devices must
 share **one** instance for the coordination board to mean anything; serve
-`--http` and reach it over Tailscale. The transport has no per-caller auth, so
-it must stay on a private network ([deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md)).
+`--http` and reach it over Tailscale on a private network
+([deployment guide](deploy/DEPLOYMENT.md)). Caller authentication is off by
+default. Before enabling `AXONRELAY_REQUIRE_AUTH=1`, issue a credential for each
+HTTP caller. A shared token alone will then be insufficient
+([caller authentication](docs/adr-011-caller-identity.md)).
 
 To run the LangGraph graph locally before deploying to Platform:
 
@@ -293,6 +297,53 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 ```
 
 ---
+
+## Reuse decision evidence with Evidence Clips
+
+When you return to a design review, use Evidence Clips to recover the exact
+requirements and trade-offs you saved for that task. A reviewer reading the
+draft can follow an `[E-id]` citation back to its recorded source. The shared
+ledger stores the source reference and a SHA-256 digest. The excerpt and any
+AI annotations live in local stores on machines where you save or import them.
+
+Run Chrome, the API, and the stdio MCP client on the same machine against
+the same AxonRelay database for this walkthrough. Importing the export fills
+the local excerpt store. Capture records the reference in the ledger.
+
+1. **Save a source.** Use `list_tasks` to find a task ID. If your list is
+   empty, set up LangGraph Platform and the LLM key in [Quick Start](#quick-start),
+   then use `create_task`. Set `AXONRELAY_SAFE_MODE=0` in the local `.env`.
+   Run `make api` from the repository root.
+   Select a passage on a public or personal page and record it under that task with the
+   [Chrome extension](experiments/chrome-evidence-clip/README.md). Keep workplace
+   data out of this pilot and add workplace domains to **Blocked host suffixes**.
+   When `AXONRELAY_REQUIRE_AUTH=1`, enter a credential with `ledger:write` in the
+   extension. Export the clips and import the JSONL on the agent's machine:
+
+   ```bash
+   (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
+   ```
+
+2. **Find it when you resume.** Connect the agent over stdio and ask it to call
+   `get_context_pack` with the task ID and a short phrase from the decision, such
+   as `minimum group threshold`. Results include the excerpt and source URL.
+   An empty query retrieves recent clips. If a clip appears under
+   `unresolved` over HTTP, switch to stdio. Over stdio, import the export from
+   the Chrome profile that saved the passage. The default store is
+   `~/.axonrelay/evidence`. For a custom store, export the same absolute
+   `AXONRELAY_EVIDENCE_DIR` in the shells that run the import and launch the MCP
+   client. The import CLI reads its shell environment. If an imported clip
+   remains unresolved, re-import the original export and check for a digest
+   or read error.
+3. **Check the draft before review.** Cite the returned reference in the draft,
+   for example `[E-12]`. Ask the agent to call `validate_evidence_references`
+   with the task ID and draft. Check that `valid` contains the references you
+   intended to cite and that `missing` is empty. Open the source to verify that
+   the excerpt supports the claim.
+
+AI annotations are optional. The
+[personal-use pilot](https://github.com/AxonRelay/core/issues/52) measures
+whether this workflow saves time and how it affects decision quality.
 
 ## Environment Variables
 
@@ -353,6 +404,5 @@ Roadmap and migration plan: [docs/step2-plan.md](docs/step2-plan.md). Pivot rati
 
 ## License
 
-MIT - see [LICENSE](LICENSE). This is a personal proof of concept: the MCP
-transport has no per-caller authentication and is meant to stay on a private
-network. Run it accordingly.
+MIT - see [LICENSE](LICENSE). Run this personal proof of concept on a private
+network.
