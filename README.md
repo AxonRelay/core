@@ -308,12 +308,12 @@ AI annotations live in local stores on machines where you save or import them.
 
 1. **Save a source.** Use `list_tasks` to find a task ID. If your list is
    empty, set up LangGraph Platform and the LLM key in [Quick Start](#quick-start),
-   then use `create_task`. This workflow uses `AXONRELAY_SAFE_MODE` off for
-   both the API and MCP server. Run `make api` from the repository root.
-   Select a passage on a public or personal page
-   and record it under that task with the
-   [Chrome extension](experiments/chrome-evidence-clip/README.md). When
-   `AXONRELAY_REQUIRE_AUTH=1`, enter a credential with `ledger:write` in the
+   then use `create_task`. Keep `AXONRELAY_SAFE_MODE=0` in the local `.env`
+   for this workflow. Run `make api` from the repository root.
+   Select a passage on a public or personal page and record it under that task with the
+   [Chrome extension](experiments/chrome-evidence-clip/README.md). Keep workplace
+   data out of this pilot and add workplace domains to **Blocked host suffixes**.
+   When `AXONRELAY_REQUIRE_AUTH=1`, enter a credential with `ledger:write` in the
    extension. Export the clips and import the JSONL on the agent's machine:
 
    ```bash
@@ -324,11 +324,11 @@ AI annotations live in local stores on machines where you save or import them.
    `get_context_pack` with the task ID and a short phrase from the decision, such
    as `minimum group threshold`. Results include the excerpt and source URL.
    An empty query retrieves recent clips. If a clip appears under
-   `unresolved`, connect over stdio and import the export from the Chrome
-   profile that saved the passage. The default store is
-   `~/.axonrelay/evidence`. If you override `AXONRELAY_EVIDENCE_DIR`, use
-   the same absolute path for the import and MCP server. If an imported
-   clip remains unresolved, re-import the original export and check for a
+   `unresolved` over HTTP, switch to stdio. Over stdio, import the export from
+   the Chrome profile that saved the passage. The default store is
+   `~/.axonrelay/evidence`. For a custom store, export the same absolute
+   `AXONRELAY_EVIDENCE_DIR` in the shells that run the import and launch the MCP
+   client. If an imported clip remains unresolved, re-import the original export and check for a
    digest or read error.
 3. **Check the draft before review.** Cite the returned reference in the draft,
    for example `[E-12]`. Ask the agent to call `validate_evidence_references`

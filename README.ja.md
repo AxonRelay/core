@@ -280,9 +280,10 @@ SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存また�
 
 1. **根拠を保存する。** `list_tasks` でタスク ID を確認する。タスクがなければ、
    [Quick Start](#quick-start) に沿って LangGraph Platform と LLM キーを設定し、
-   `create_task` で作成する。API と MCP サーバは `AXONRELAY_SAFE_MODE` をオフにして
-   使う。リポジトリ直下で `make api` を実行し、公開ページや個人的なページで該当箇所を選び、
+   `create_task` で作成する。この手順ではローカルの `.env` で `AXONRELAY_SAFE_MODE=0` にする。
+   リポジトリ直下で `make api` を実行し、公開ページや個人的なページで該当箇所を選び、
    [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録する。
+   業務データはこのパイロットの対象外。**Blocked host suffixes** に業務用ドメインを追加する。
    `AXONRELAY_REQUIRE_AUTH=1` の場合は、拡張に `ledger:write` 権限の認証情報を入力する。
    エクスポートした JSONL をエージェントの端末で読み込む。
 
@@ -293,10 +294,11 @@ SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存また�
 2. **作業を再開するときに探す。** エージェントを stdio でつなぎ、タスク ID と
    「少数グループの抑制」のような短い語句を渡して `get_context_pack` を実行させる。
    抜粋と出典 URL が返る。検索語を空にすると新しいクリップから表示される。
-   `unresolved` に出る場合は、stdio で接続し、抜粋を保存した Chrome プロファイルからの
-   エクスポートを読み込む。既定の保存先は `~/.axonrelay/evidence`。
-   `AXONRELAY_EVIDENCE_DIR` を変更する場合は、読み込みと MCP サーバで同じ絶対パスを
-   使う。読み込んでも表示されない場合は、元のファイルを再度読み込み、ダイジェストの
+   HTTP 接続で `unresolved` に出る場合は、stdio に切り替える。stdio 接続の場合は、
+   抜粋を保存した Chrome プロファイルからのエクスポートを読み込む。
+   既定の保存先は `~/.axonrelay/evidence`。変更する場合は、読み込みを行うシェルと
+   MCP クライアントを起動するシェルで、同じ絶対パスを `AXONRELAY_EVIDENCE_DIR` に
+   export する。読み込んでも表示されない場合は、元のファイルを再度読み込み、ダイジェストの
    不一致や読み取りエラーを確認する。
 3. **レビューに出す前に引用を確認する。** 返ってきた参照 ID を `[E-12]` のように書き、
    タスク ID とドラフトを `validate_evidence_references` に渡す。引用するつもりだった参照が
