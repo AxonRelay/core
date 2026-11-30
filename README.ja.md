@@ -277,8 +277,9 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 レビュー担当者は、ドラフト内の `[E-id]` から出典をたどれます。共有台帳には出典と
 SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存またはインポートした端末に置かれます。
 
-1. **根拠を保存する。** ローカルのバックエンドを起動し、既存のタスク ID を用意します。
-   公開ページや個人利用のページで該当箇所を選び、
+1. **根拠を保存する。** Quick Start の後、リポジトリ直下で `make api` を実行し、
+   `list_tasks` で既存のタスク ID を確認します。この手順では既定のモード
+   （`AXONRELAY_SAFE_MODE` オフ）を使います。公開ページや個人利用のページで該当箇所を選び、
    [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録します。
    エクスポートした JSONL を、エージェントを動かす端末で読み込みます。
 

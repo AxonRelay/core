@@ -303,10 +303,12 @@ draft can follow an `[E-id]` citation back to its recorded source. The shared
 ledger stores the source reference and a SHA-256 digest. The excerpt and any
 AI annotations live in local stores on machines where you save or import them.
 
-1. **Save a source.** With an existing task ID and the backend running locally,
-   select a short passage on a public or personal web page. Record it under the
-   task with the [Chrome extension](experiments/chrome-evidence-clip/README.md).
-   Export the clips and import the JSONL on the machine running your agent:
+1. **Save a source.** After Quick Start, run `make api` from the repository
+   root and use `list_tasks` to find an existing task ID. This workflow uses the
+   default mode (`AXONRELAY_SAFE_MODE` off). Select a short passage on a public
+   or personal web page and record it under the task with the
+   [Chrome extension](experiments/chrome-evidence-clip/README.md). Export the
+   clips and import the JSONL on the machine running your agent:
 
    ```bash
    (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
