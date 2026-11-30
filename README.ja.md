@@ -260,8 +260,9 @@ claude
 他のクライアント、複数デバイス向けの Streamable HTTP transport、tool リファレンス:
 [docs/mcp-server.md](docs/mcp-server.md)。調整ボードが意味を持つには、**複数デバイスが
 1 つのインスタンスを共有している**必要がある。`--http` で起動し、Tailscale 経由で
-到達させる。プライベートネットワーク内で運用し、`AXONRELAY_REQUIRE_AUTH=1` で
-呼び出し元ごとの認証情報を必須にする（[呼び出し元認証](docs/adr-011-caller-identity.md)）。
+プライベートネットワーク内から到達させる（[デプロイ手順](deploy/DEPLOYMENT.ja.md)）。呼び出し元認証は既定で無効。
+`AXONRELAY_REQUIRE_AUTH=1` を有効にする前に、呼び出し元ごとの認証情報を発行する。
+有効化後は共有トークンだけではアクセスできない（[呼び出し元認証](docs/adr-011-caller-identity.md)）。
 
 Platform にデプロイする前にローカルで graph を動かす:
 
@@ -273,36 +274,37 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 
 ## Evidence Clips で判断の根拠を再利用する
 
-設計レビューを再開するとき、タスクに保存した要件や比較材料の該当箇所を呼び出せます。
-レビュー担当者は、ドラフト内の `[E-id]` から出典をたどれます。共有台帳には出典と
-SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存またはインポートした端末に置かれます。
+設計レビューを再開するとき、タスクに保存した要件や比較材料の該当箇所を呼び出せる。
+レビュー担当者は、ドラフト内の `[E-id]` から出典をたどれる。共有台帳には出典と
+SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存またはインポートした端末に置かれる。
 
-1. **根拠を保存する。** `list_tasks` でタスク ID を確認します。タスクがなければ、
+1. **根拠を保存する。** `list_tasks` でタスク ID を確認する。タスクがなければ、
    [Quick Start](#quick-start) に沿って LangGraph Platform と LLM キーを設定し、
-   `create_task` で作成します。API と MCP サーバーは `AXONRELAY_SAFE_MODE` をオフにして
-   使います。リポジトリ直下で `make api` を実行し、公開ページや個人利用のページで該当箇所を選び、
-   [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録します。
-   `AXONRELAY_REQUIRE_AUTH=1` の場合は、拡張に `ledger:write` 権限の認証情報を入力します。
-   エクスポートした JSONL をエージェントの端末で読み込みます。
+   `create_task` で作成する。API と MCP サーバーは `AXONRELAY_SAFE_MODE` をオフにして
+   使う。リポジトリ直下で `make api` を実行し、公開ページや個人的なページで該当箇所を選び、
+   [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録する。
+   `AXONRELAY_REQUIRE_AUTH=1` の場合は、拡張に `ledger:write` 権限の認証情報を入力する。
+   エクスポートした JSONL をエージェントの端末で読み込む。
 
    ```bash
    (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
    ```
 
 2. **作業を再開するときに探す。** エージェントを stdio でつなぎ、タスク ID と
-   「少数グループの抑制」のような短い語句を渡して `get_context_pack` を実行させます。
-   抜粋と出典 URL が返ります。検索語を空にすると新しいクリップから表示されます。
+   「少数グループの抑制」のような短い語句を渡して `get_context_pack` を実行させる。
+   抜粋と出典 URL が返る。検索語を空にすると新しいクリップから表示される。
    `unresolved` に出る場合は、stdio で接続し、抜粋を保存した Chrome プロファイルからの
-   エクスポートを読み込みます。既定の保存先は `~/.axonrelay/evidence` です。
+   エクスポートを読み込む。既定の保存先は `~/.axonrelay/evidence`。
    `AXONRELAY_EVIDENCE_DIR` を変更する場合は、読み込みと MCP サーバーで同じ絶対パスを
-   使います。読み込んでも表示されない場合は、元のファイルを再度読み込み、ダイジェストの
-   不一致や読み取りエラーを確認します。
+   使う。読み込んでも表示されない場合は、元のファイルを再度読み込み、ダイジェストの
+   不一致や読み取りエラーを確認する。
 3. **レビューに出す前に引用を確認する。** 返ってきた参照 ID を `[E-12]` のように書き、
-   タスク ID とドラフトを `validate_evidence_references` に渡して `missing` が空で
-   あることを確認します。抜粋が主張を裏づけているかは、出典を開いて確認します。
+   タスク ID とドラフトを `validate_evidence_references` に渡す。引用するつもりだった参照が
+   `valid` にあり、`missing` が空であることを確認する。抜粋が主張を裏づけているかは、
+   出典を開いて確認する。
 
-AI 注釈は任意です。判断にかかる時間や判断の品質への影響は、個人利用を対象とした
-[パイロット評価](https://github.com/AxonRelay/core/issues/52)で測ります。
+AI 注釈は任意。判断にかかる時間や判断の品質への影響は、個人利用を対象とした
+[パイロット評価](https://github.com/AxonRelay/core/issues/52)で測る。
 
 ## 環境変数
 
@@ -363,4 +365,4 @@ AI 注釈は任意です。判断にかかる時間や判断の品質への影�
 
 ## ライセンス
 
-MIT - [LICENSE](LICENSE) を参照。この個人 PoC はプライベートネットワーク内で運用してください。
+MIT - [LICENSE](LICENSE) を参照。この個人 PoC はプライベートネットワーク内で運用する。

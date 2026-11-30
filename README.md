@@ -284,8 +284,10 @@ claude
 Other clients, the Streamable HTTP transport for several devices, and the full
 tool reference: [docs/mcp-server.md](docs/mcp-server.md). Several devices must
 share **one** instance for the coordination board to mean anything; serve
-`--http` and reach it over Tailscale. Keep it on a private network and set
-`AXONRELAY_REQUIRE_AUTH=1` to require a credential for each caller
+`--http` and reach it over Tailscale on a private network
+([deployment guide](deploy/DEPLOYMENT.md)). Caller authentication is off by
+default. Before enabling `AXONRELAY_REQUIRE_AUTH=1`, issue a credential for each
+caller. A shared token alone will then be insufficient
 ([caller authentication](docs/adr-011-caller-identity.md)).
 
 To run the LangGraph graph locally before deploying to Platform:
@@ -330,8 +332,9 @@ AI annotations live in local stores on machines where you save or import them.
    digest or read error.
 3. **Check the draft before review.** Cite the returned reference in the draft,
    for example `[E-12]`. Ask the agent to call `validate_evidence_references`
-   with the task ID and draft, then check that `missing` is empty. Open the source
-   to verify that the excerpt supports the claim.
+   with the task ID and draft. Check that `valid` contains the references you
+   intended to cite and that `missing` is empty. Open the source to verify that
+   the excerpt supports the claim.
 
 AI annotations are optional. The
 [personal-use pilot](https://github.com/AxonRelay/core/issues/52) measures
