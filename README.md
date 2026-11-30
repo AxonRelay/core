@@ -179,7 +179,8 @@ protocol revision uses — see `docs/mcp-server.md`), `verify_task_ledger`, `get
 `get_context_pack`, `evaluate_evidence_clip`, `validate_evidence_references`.
 The ledger records a clip's SHA-256 and source only; the excerpt stays local
 and Context Packs resolve it there
-([ADR-014](docs/adr-014-evidence-clips.md)).
+([ADR-014](docs/adr-014-evidence-clips.md)). See the
+[capture-to-review walkthrough](#reuse-decision-evidence-with-evidence-clips).
 
 **Coordination — 12 tools**: `register_session`, `heartbeat_session`,
 `end_session`, `get_board`, `check_conflicts`, `claim_territory`,
@@ -293,6 +294,38 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 ```
 
 ---
+
+## Reuse decision evidence with Evidence Clips
+
+When you return to a design review, use Evidence Clips to recover the exact
+requirements and trade-offs you saved for that task. A teammate reviewing the
+draft can follow an `[E-id]` citation back to its recorded source. The shared
+ledger stores the source reference and a SHA-256 digest. The excerpt and any
+AI annotations live in local stores on machines where you save or import them.
+
+1. **Save a source.** With an existing task ID and the backend running locally,
+   select a short passage on a public or personal web page. Record it under the
+   task with the [Chrome extension](experiments/chrome-evidence-clip/README.md).
+   Export the clips and import the JSONL on the machine running your agent:
+
+   ```bash
+   (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
+   ```
+
+2. **Find it when you resume.** Connect the agent over stdio and ask it to call
+   `get_context_pack` with the task ID and a short phrase from the decision, such
+   as `minimum group threshold`. Results include the excerpt and source URL.
+   An empty query retrieves recent clips. If a clip appears under
+   `unresolved`, check that the agent uses stdio and that you imported the
+   corresponding local export.
+3. **Check the draft before review.** Cite the returned reference in the draft,
+   for example `[E-12]`. Ask the agent to call `validate_evidence_references`
+   with the task ID and draft, then check that `missing` is empty. Open the source
+   to verify that the excerpt supports the claim.
+
+AI annotations are optional. The pilot measures whether this workflow saves
+time and how it affects decision quality.
+[Pilot evaluation plan](https://github.com/AxonRelay/core/issues/52)
 
 ## Environment Variables
 

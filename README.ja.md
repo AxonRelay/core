@@ -160,6 +160,7 @@ content-blind モードでは opaque ref・構造化コード・件数だけに�
 `get_context_pack`, `evaluate_evidence_clip`, `validate_evidence_references`。
 台帳は抜粋の SHA-256 と出所だけを記録し、本文はローカルに残って Context Pack も
 ローカルで解決する（[ADR-014](docs/adr-014-evidence-clips.md)）。
+[保存からレビューまでの手順](#evidence-clips-で判断の根拠を再利用する)を参照。
 
 **調整系 12 tools**: `register_session`, `heartbeat_session`, `end_session`,
 `get_board`, `check_conflicts`, `claim_territory`, `release_territory`,
@@ -269,6 +270,32 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 ```
 
 ---
+
+## Evidence Clips で判断の根拠を再利用する
+
+設計レビューを再開するとき、タスクに保存した要件や比較材料の該当箇所を呼び出せます。
+レビュー担当者は、ドラフト内の `[E-id]` から出典をたどれます。共有台帳には出典と
+SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存またはインポートした端末に置かれます。
+
+1. **根拠を保存する。** ローカルのバックエンドを起動し、既存のタスク ID を用意します。
+   公開ページや個人利用のページで該当箇所を選び、
+   [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録します。
+   エクスポートした JSONL を、エージェントを動かす端末で読み込みます。
+
+   ```bash
+   (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
+   ```
+
+2. **作業を再開するときに探す。** エージェントを stdio でつなぎ、タスク ID と
+   「少数グループの抑制」のような短い語句を渡して `get_context_pack` を実行させます。
+   抜粋と出典 URL が返ります。検索語を空にすると新しいクリップから表示されます。
+   `unresolved` に出る場合は、stdio 接続と、該当するエクスポートの読み込みを確認します。
+3. **レビューに出す前に引用を確認する。** 返ってきた参照 ID を `[E-12]` のように書き、
+   タスク ID とドラフトを `validate_evidence_references` に渡して `missing` が空で
+   あることを確認します。抜粋が主張を裏づけているかは、出典を開いて確認します。
+
+AI 注釈は任意です。この手順で判断にかかる時間やレビュー時の品質がどう変わるかを実案件で測ります。
+[評価計画](https://github.com/AxonRelay/core/issues/52)
 
 ## 環境変数
 
