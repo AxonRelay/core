@@ -238,7 +238,7 @@ cp .env.example .env                    # ラップトップならそのまま�
 docker compose up -d postgres           # Postgres を 127.0.0.1:5432 に
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
-(cd backend && alembic upgrade head)    # migration 012 まで適用・"self" Actor を seed
+(cd backend && alembic upgrade head)    # マイグレーションを適用し "self" Actor を登録
 ```
 
 venv を有効にした状態なら `make dev` で後半 3 つと MCP サーバの起動をまとめて行える。
@@ -277,11 +277,13 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 レビュー担当者は、ドラフト内の `[E-id]` から出典をたどれます。共有台帳には出典と
 SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存またはインポートした端末に置かれます。
 
-1. **根拠を保存する。** Quick Start の後、リポジトリ直下で `make api` を実行し、
-   `list_tasks` で既存のタスク ID を確認します。この手順では既定のモード
-   （`AXONRELAY_SAFE_MODE` オフ）を使います。公開ページや個人利用のページで該当箇所を選び、
+1. **根拠を保存する。** `list_tasks` でタスク ID を確認します。タスクがなければ、
+   [Quick Start](#quick-start) に沿って LangGraph Platform と LLM キーを設定し、
+   `create_task` で作成します。API と MCP サーバーは `AXONRELAY_SAFE_MODE` をオフにして
+   使います。リポジトリ直下で `make api` を実行し、公開ページや個人利用のページで該当箇所を選び、
    [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録します。
-   エクスポートした JSONL を、エージェントを動かす端末で読み込みます。
+   `AXONRELAY_REQUIRE_AUTH=1` の場合は、拡張に `ledger:write` 権限の認証情報を入力します。
+   エクスポートした JSONL をエージェントの端末で読み込みます。
 
    ```bash
    (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
@@ -290,13 +292,17 @@ SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存また�
 2. **作業を再開するときに探す。** エージェントを stdio でつなぎ、タスク ID と
    「少数グループの抑制」のような短い語句を渡して `get_context_pack` を実行させます。
    抜粋と出典 URL が返ります。検索語を空にすると新しいクリップから表示されます。
-   `unresolved` に出る場合は、stdio 接続と、該当するエクスポートの読み込みを確認します。
+   `unresolved` に出る場合は、stdio で接続し、抜粋を保存した Chrome プロファイルからの
+   エクスポートを読み込みます。既定の保存先は `~/.axonrelay/evidence` です。
+   `AXONRELAY_EVIDENCE_DIR` を変更する場合は、読み込みと MCP サーバーで同じ絶対パスを
+   使います。読み込んでも表示されない場合は、元のファイルを再度読み込み、ダイジェストの
+   不一致や読み取りエラーを確認します。
 3. **レビューに出す前に引用を確認する。** 返ってきた参照 ID を `[E-12]` のように書き、
    タスク ID とドラフトを `validate_evidence_references` に渡して `missing` が空で
    あることを確認します。抜粋が主張を裏づけているかは、出典を開いて確認します。
 
-AI 注釈は任意です。この手順で判断にかかる時間やレビュー時の品質がどう変わるかを実案件で測ります。
-[評価計画](https://github.com/AxonRelay/core/issues/52)
+AI 注釈は任意です。判断にかかる時間や判断の品質への影響は、個人利用を対象とした
+[パイロット評価](https://github.com/AxonRelay/core/issues/52)で測ります。
 
 ## 環境変数
 

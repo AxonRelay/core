@@ -262,7 +262,7 @@ cp .env.example .env                    # works as-is on a laptop; add LANGGRAPH
 docker compose up -d postgres           # Postgres on 127.0.0.1:5432
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
-(cd backend && alembic upgrade head)    # migrations through 012; seeds the "self" Actor
+(cd backend && alembic upgrade head)    # apply migrations and seed the "self" Actor
 ```
 
 Or, with the venv active, `make dev` runs the last three and starts the MCP
@@ -303,12 +303,15 @@ draft can follow an `[E-id]` citation back to its recorded source. The shared
 ledger stores the source reference and a SHA-256 digest. The excerpt and any
 AI annotations live in local stores on machines where you save or import them.
 
-1. **Save a source.** After Quick Start, run `make api` from the repository
-   root and use `list_tasks` to find an existing task ID. This workflow uses the
-   default mode (`AXONRELAY_SAFE_MODE` off). Select a short passage on a public
-   or personal web page and record it under the task with the
-   [Chrome extension](experiments/chrome-evidence-clip/README.md). Export the
-   clips and import the JSONL on the machine running your agent:
+1. **Save a source.** Use `list_tasks` to find a task ID. If your list is
+   empty, set up LangGraph Platform and the LLM key in [Quick Start](#quick-start),
+   then use `create_task`. This workflow uses `AXONRELAY_SAFE_MODE` off for
+   both the API and MCP server. Run `make api` from the repository root.
+   Select a passage on a public or personal page
+   and record it under that task with the
+   [Chrome extension](experiments/chrome-evidence-clip/README.md). When
+   `AXONRELAY_REQUIRE_AUTH=1`, enter a credential with `ledger:write` in the
+   extension. Export the clips and import the JSONL on the agent's machine:
 
    ```bash
    (cd backend && python -m app.evidence_local import ~/Downloads/axonrelay-evidence.jsonl)
@@ -318,8 +321,12 @@ AI annotations live in local stores on machines where you save or import them.
    `get_context_pack` with the task ID and a short phrase from the decision, such
    as `minimum group threshold`. Results include the excerpt and source URL.
    An empty query retrieves recent clips. If a clip appears under
-   `unresolved`, check that the agent uses stdio and that you imported the
-   corresponding local export.
+   `unresolved`, connect over stdio and import the export from the Chrome
+   profile that saved the passage. The default store is
+   `~/.axonrelay/evidence`. If you override `AXONRELAY_EVIDENCE_DIR`, use
+   the same absolute path for the import and MCP server. If an imported
+   clip remains unresolved, re-import the original export and check for a
+   digest or read error.
 3. **Check the draft before review.** Cite the returned reference in the draft,
    for example `[E-12]`. Ask the agent to call `validate_evidence_references`
    with the task ID and draft, then check that `missing` is empty. Open the source
