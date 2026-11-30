@@ -301,15 +301,19 @@ cd axonrelay-graph && pip install -e . && langgraph dev
 ## Reuse decision evidence with Evidence Clips
 
 When you return to a design review, use Evidence Clips to recover the exact
-requirements and trade-offs you saved for that task. A teammate reviewing the
+requirements and trade-offs you saved for that task. A reviewer reading the
 draft can follow an `[E-id]` citation back to its recorded source. The shared
 ledger stores the source reference and a SHA-256 digest. The excerpt and any
 AI annotations live in local stores on machines where you save or import them.
 
+Run Chrome, the API, and the stdio MCP client on the same machine against
+the same AxonRelay database for this walkthrough. Importing the export fills
+the local excerpt store. Capture records the reference in the ledger.
+
 1. **Save a source.** Use `list_tasks` to find a task ID. If your list is
    empty, set up LangGraph Platform and the LLM key in [Quick Start](#quick-start),
-   then use `create_task`. Keep `AXONRELAY_SAFE_MODE=0` in the local `.env`
-   for this workflow. Run `make api` from the repository root.
+   then use `create_task`. Set `AXONRELAY_SAFE_MODE=0` in the local `.env`.
+   Run `make api` from the repository root.
    Select a passage on a public or personal page and record it under that task with the
    [Chrome extension](experiments/chrome-evidence-clip/README.md). Keep workplace
    data out of this pilot and add workplace domains to **Blocked host suffixes**.
@@ -328,8 +332,9 @@ AI annotations live in local stores on machines where you save or import them.
    the Chrome profile that saved the passage. The default store is
    `~/.axonrelay/evidence`. For a custom store, export the same absolute
    `AXONRELAY_EVIDENCE_DIR` in the shells that run the import and launch the MCP
-   client. If an imported clip remains unresolved, re-import the original export and check for a
-   digest or read error.
+   client. The import CLI reads its shell environment. If an imported clip
+   remains unresolved, re-import the original export and check for a digest
+   or read error.
 3. **Check the draft before review.** Cite the returned reference in the draft,
    for example `[E-12]`. Ask the agent to call `validate_evidence_references`
    with the task ID and draft. Check that `valid` contains the references you
