@@ -284,8 +284,9 @@ claude
 Other clients, the Streamable HTTP transport for several devices, and the full
 tool reference: [docs/mcp-server.md](docs/mcp-server.md). Several devices must
 share **one** instance for the coordination board to mean anything; serve
-`--http` and reach it over Tailscale. The transport has no per-caller auth, so
-it must stay on a private network ([deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md)).
+`--http` and reach it over Tailscale. Keep it on a private network and set
+`AXONRELAY_REQUIRE_AUTH=1` to require a credential for each caller
+([caller authentication](docs/adr-011-caller-identity.md)).
 
 To run the LangGraph graph locally before deploying to Platform:
 
@@ -332,9 +333,9 @@ AI annotations live in local stores on machines where you save or import them.
    with the task ID and draft, then check that `missing` is empty. Open the source
    to verify that the excerpt supports the claim.
 
-AI annotations are optional. The pilot measures whether this workflow saves
-time and how it affects decision quality.
-[Pilot evaluation plan](https://github.com/AxonRelay/core/issues/52)
+AI annotations are optional. The
+[personal-use pilot](https://github.com/AxonRelay/core/issues/52) measures
+whether this workflow saves time and how it affects decision quality.
 
 ## Environment Variables
 
@@ -395,6 +396,5 @@ Roadmap and migration plan: [docs/step2-plan.md](docs/step2-plan.md). Pivot rati
 
 ## License
 
-MIT - see [LICENSE](LICENSE). This is a personal proof of concept: the MCP
-transport has no per-caller authentication and is meant to stay on a private
-network. Run it accordingly.
+MIT - see [LICENSE](LICENSE). Run this personal proof of concept on a private
+network.

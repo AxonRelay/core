@@ -260,8 +260,8 @@ claude
 他のクライアント、複数デバイス向けの Streamable HTTP transport、tool リファレンス:
 [docs/mcp-server.md](docs/mcp-server.md)。調整ボードが意味を持つには、**複数デバイスが
 1 つのインスタンスを共有している**必要がある。`--http` で起動し、Tailscale 経由で
-到達させる。このトランスポートには呼び出し元認証がないため、private network に
-留めること（手順は **[deploy/DEPLOYMENT.ja.md](deploy/DEPLOYMENT.ja.md)**）。
+到達させる。プライベートネットワーク内で運用し、`AXONRELAY_REQUIRE_AUTH=1` で
+呼び出し元ごとの認証情報を必須にする（[呼び出し元認証](docs/adr-011-caller-identity.md)）。
 
 Platform にデプロイする前にローカルで graph を動かす:
 
@@ -363,5 +363,4 @@ AI 注釈は任意です。判断にかかる時間や判断の品質への影�
 
 ## ライセンス
 
-MIT - [LICENSE](LICENSE) を参照。個人 PoC であり、MCP transport には呼び出し元認証が
-ない。private network の内側で動かす前提のコードなので、そのつもりで扱うこと。
+MIT - [LICENSE](LICENSE) を参照。この個人 PoC はプライベートネットワーク内で運用してください。
