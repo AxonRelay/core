@@ -261,7 +261,7 @@ claude
 [docs/mcp-server.md](docs/mcp-server.md)。調整ボードが意味を持つには、**複数デバイスが
 1 つのインスタンスを共有している**必要がある。`--http` で起動し、Tailscale 経由で
 プライベートネットワーク内から到達させる（[デプロイ手順](deploy/DEPLOYMENT.ja.md)）。呼び出し元認証は既定で無効。
-`AXONRELAY_REQUIRE_AUTH=1` を有効にする前に、呼び出し元ごとの認証情報を発行する。
+`AXONRELAY_REQUIRE_AUTH=1` を有効にする前に、HTTP の呼び出し元ごとに認証情報を発行する。
 有効化後は共有トークンだけではアクセスできない（[呼び出し元認証](docs/adr-011-caller-identity.md)）。
 
 Platform にデプロイする前にローカルで graph を動かす:
@@ -280,7 +280,7 @@ SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存また�
 
 1. **根拠を保存する。** `list_tasks` でタスク ID を確認する。タスクがなければ、
    [Quick Start](#quick-start) に沿って LangGraph Platform と LLM キーを設定し、
-   `create_task` で作成する。API と MCP サーバーは `AXONRELAY_SAFE_MODE` をオフにして
+   `create_task` で作成する。API と MCP サーバは `AXONRELAY_SAFE_MODE` をオフにして
    使う。リポジトリ直下で `make api` を実行し、公開ページや個人的なページで該当箇所を選び、
    [Chrome 拡張](experiments/chrome-evidence-clip/README.md)でタスクに登録する。
    `AXONRELAY_REQUIRE_AUTH=1` の場合は、拡張に `ledger:write` 権限の認証情報を入力する。
@@ -295,7 +295,7 @@ SHA-256 ダイジェストが残り、抜粋本文と AI 注釈は保存また�
    抜粋と出典 URL が返る。検索語を空にすると新しいクリップから表示される。
    `unresolved` に出る場合は、stdio で接続し、抜粋を保存した Chrome プロファイルからの
    エクスポートを読み込む。既定の保存先は `~/.axonrelay/evidence`。
-   `AXONRELAY_EVIDENCE_DIR` を変更する場合は、読み込みと MCP サーバーで同じ絶対パスを
+   `AXONRELAY_EVIDENCE_DIR` を変更する場合は、読み込みと MCP サーバで同じ絶対パスを
    使う。読み込んでも表示されない場合は、元のファイルを再度読み込み、ダイジェストの
    不一致や読み取りエラーを確認する。
 3. **レビューに出す前に引用を確認する。** 返ってきた参照 ID を `[E-12]` のように書き、

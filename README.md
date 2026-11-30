@@ -287,7 +287,7 @@ share **one** instance for the coordination board to mean anything; serve
 `--http` and reach it over Tailscale on a private network
 ([deployment guide](deploy/DEPLOYMENT.md)). Caller authentication is off by
 default. Before enabling `AXONRELAY_REQUIRE_AUTH=1`, issue a credential for each
-caller. A shared token alone will then be insufficient
+HTTP caller. A shared token alone will then be insufficient
 ([caller authentication](docs/adr-011-caller-identity.md)).
 
 To run the LangGraph graph locally before deploying to Platform:
